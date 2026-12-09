@@ -60,3 +60,14 @@ venv
 
 # VS Code
 .vscode
+
+# Castbar packaging
+packaging/build.log
+packaging/run.log
+castaudio/tap/systap
+castaudio/tap/wincast
+
+.tv-venv/
+
+packaging/tv-build/
+packaging/tv-dist/

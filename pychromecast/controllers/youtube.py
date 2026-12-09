@@ -5,6 +5,7 @@ Use the media controller to play, pause etc.
 
 import logging
 import threading
+import time
 from typing import Any, cast
 
 from casttube import YouTubeSession  # type: ignore[import-untyped]
@@ -142,13 +143,20 @@ class YouTubeController(QuickPlayController):
         This function is blocking
         If connected we should always get a response
         (send message will launch app if it is not running).
+
+        A receiver that is waking from standby or still starting the app can
+        drop the request, so it is resent until the app answers.
         """
         self.status_update_event.clear()
-        self.send_message({MESSAGE_TYPE: TYPE_GET_SCREEN_ID})
-        status = self.status_update_event.wait(10)
-        if not status:
-            _LOGGER.warning("Failed to update screen_id")
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            self.send_message({MESSAGE_TYPE: TYPE_GET_SCREEN_ID})
+            if self.status_update_event.wait(3) and self._screen_id:
+                break
+            self.status_update_event.clear()
         self.status_update_event.clear()
+        if not self._screen_id:
+            raise RequestTimeout("YouTube screen_id", 30)
 
     def receive_message(self, _message: CastMessage, data: dict) -> bool:
         """Called when a message is received."""
