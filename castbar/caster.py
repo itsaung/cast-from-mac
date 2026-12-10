@@ -18,6 +18,7 @@ import zeroconf
 import pychromecast
 from pychromecast.config import APP_MEDIA_RECEIVER
 from pychromecast.discovery import CastBrowser, SimpleCastListener
+from pychromecast.error import RequestFailed, RequestTimeout, UnsupportedNamespace
 
 from .tv import TVClient
 from .fileserver import FileServer
@@ -427,7 +428,40 @@ class Caster:
             else:
                 mc.play()
         elif action == "stop":
-            cast.quit_app()
+            if cast.cast_type in ("audio", "group"):
+                self._stop_speaker(cast)
+            else:
+                cast.quit_app()
+
+    @staticmethod
+    def _stop_speaker(cast: pychromecast.Chromecast) -> None:
+        receiver = cast.status
+        if receiver is None or receiver.app_id is None:
+            return
+
+        mc = cast.media_controller
+        if mc.namespace in receiver.namespaces:
+            if mc.status.media_session_id is None:
+                mc.block_until_active(timeout=2)
+            if mc.status.media_session_id is not None:
+                last_update = mc.status.last_updated
+                try:
+                    mc.stop(timeout=3)
+                except (RequestFailed, RequestTimeout, UnsupportedNamespace):
+                    _LOGGER.debug("Speaker did not confirm media stop", exc_info=True)
+                else:
+                    if mc.status.player_is_idle and mc.status.last_updated != last_update:
+                        return
+
+        # Fall back to closing the receiver if there is no confirmed media stop.
+        session = (receiver.app_id, receiver.session_id)
+        current = cast.status
+        if current is None or (current.app_id, current.session_id) != session:
+            return
+        cast.quit_app()
+        current = cast.status
+        if current and (current.app_id, current.session_id) == session:
+            raise RuntimeError("The speaker did not confirm that playback stopped")
 
 
 def _youtube_title(item: YouTubeItem) -> str:

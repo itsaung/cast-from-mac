@@ -128,8 +128,8 @@ setup(
                 "CFBundleName": "CastMyMac",
                 "CFBundleDisplayName": "CastMyMac",
                 "CFBundleIdentifier": "com.aung.castbar",
-                "CFBundleShortVersionString": "0.1.6",
-                "CFBundleVersion": "0.1.6",
+                "CFBundleShortVersionString": "0.1.7",
+                "CFBundleVersion": "0.1.7",
                 "CastMyMacSupportURL": os.environ.get(
                     "CASTMYMAC_SUPPORT_URL", "https://ko-fi.com/tips4aun"
                 ),
